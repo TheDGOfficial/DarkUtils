@@ -127,6 +127,9 @@ public final class DarkUtils implements ClientModInitializer {
      * whether we should prefer to use Wayland or not.
      */
     private static final @NotNull Supplier<Boolean> SHOULD_PREFER_WAYLAND = LazyConstants.lazyConstantOf(() -> OSUtils.environmentVariableEquals("XDG_SESSION_TYPE", "wayland"));
+    private static final @NotNull Supplier<Boolean> IS_WINDOW_PLATFORM_WAYLAND =
+            LazyConstants.lazyConstantOf(() -> "wayland".equals(SDLVideo.SDL_GetCurrentVideoDriver()));
+    private static volatile boolean videoBackendInitialized;
 
     /**
      * Used for rate-limiting the update checker command so that user can't spam the GH API.
@@ -175,8 +178,13 @@ public final class DarkUtils implements ClientModInitializer {
         return DarkUtils.SHOULD_PREFER_WAYLAND.get();
     }
 
+    public static final void markVideoBackendInitialized() {
+        DarkUtils.videoBackendInitialized = true;
+    }
+
     public static final boolean isWindowPlatformWayland() {
-        return "wayland".equals(SDLVideo.SDL_GetCurrentVideoDriver());
+        // A query before SDL initialization must leave the lazy value unresolved.
+        return DarkUtils.videoBackendInitialized && DarkUtils.IS_WINDOW_PLATFORM_WAYLAND.get();
     }
 
     public static final void info(@NotNull final Class<?> source, @NotNull final String message) {

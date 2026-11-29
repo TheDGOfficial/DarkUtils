@@ -31,6 +31,11 @@ final class RenderSystemMixin {
         }
     }
 
+    @Inject(method = "initBackendSystem", at = @At("RETURN"))
+    private static final void darkutils$markVideoBackendInitialized(@NotNull final CallbackInfoReturnable<TimeSource.NanoTimeSource> cir) {
+        DarkUtils.markVideoBackendInitialized();
+    }
+
     @ModifyReturnValue(method = "initBackendSystem", at = @At("RETURN"))
     @NotNull
     private static final TimeSource.NanoTimeSource darkutils$optimizeClocksourceIfEnabled(@NotNull final TimeSource.NanoTimeSource source) {
