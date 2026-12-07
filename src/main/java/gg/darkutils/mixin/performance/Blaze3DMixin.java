@@ -1,6 +1,7 @@
 package gg.darkutils.mixin.performance;
 
 import gg.darkutils.config.DarkUtilsConfig;
+import gg.darkutils.feat.performance.Clocksource;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -15,6 +16,6 @@ final class Blaze3DMixin {
 
     @Overwrite
     public static final double getTime() {
-        return DarkUtilsConfig.INSTANCE.optimizeClocksource ? System.nanoTime() / 1_000_000_000.0 : GLFW.glfwGetTime();
+        return DarkUtilsConfig.INSTANCE.optimizeClocksource ? Clocksource.getSeconds() : GLFW.glfwGetTime();
     }
 }

@@ -1,18 +1,17 @@
 package gg.darkutils.mixin.performance;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mojang.blaze3d.platform.GLX;
 import gg.darkutils.DarkUtils;
 import gg.darkutils.config.DarkUtilsConfig;
+import gg.darkutils.feat.performance.Clocksource;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 import java.util.function.LongSupplier;
-
-import java.io.IOException;
 
 @Mixin(GLX.class)
 final class GLXMixin {
@@ -34,5 +33,10 @@ final class GLXMixin {
 
         GLFW.glfwInitHint(hint, value);
     }
-}
 
+    @ModifyReturnValue(method = "_initGlfw", at = @At("RETURN"))
+    @NotNull
+    private static final LongSupplier darkutils$optimizeClocksourceIfEnabled(@NotNull final LongSupplier original) {
+        return () -> DarkUtilsConfig.INSTANCE.optimizeClocksource ? Clocksource.getNanos() : original.getAsLong();
+    }
+}
