@@ -49,6 +49,7 @@ public final class DarkUtilsConfig {
     public boolean autoClicker;
     public boolean autoClickerWorkInLevers;
     public boolean autoClickerWorkWithAOTV;
+    public boolean autoClickerLeftClickAOTV;
     public boolean autoClickerHalfAOTVCps;
     public boolean autoLBRelease;
     public boolean disableCellsAlignment;

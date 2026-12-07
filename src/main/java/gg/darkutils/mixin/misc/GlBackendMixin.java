@@ -4,11 +4,10 @@ import com.mojang.renderpearl.api.device.GpuDebugOptions;
 import com.mojang.renderpearl.backend.opengl.GlBackend;
 import gg.darkutils.config.DarkUtilsConfig;
 import gg.darkutils.feat.performance.OpenGLVersionOverride;
-import org.jetbrains.annotations.NotNull;
 import org.lwjgl.sdl.SDLVideo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(GlBackend.class)
@@ -29,9 +28,11 @@ final class GlBackendMixin {
         return SDLVideo.SDL_GL_SetAttribute(attribute, version);
     }
 
-    @ModifyVariable(method = "createDevice", at = @At("HEAD"), argsOnly = true)
-    @NotNull
-    private final GpuDebugOptions darkutils$disableGlDebugIfEnabled(@NotNull final GpuDebugOptions options) {
-        return DarkUtilsConfig.INSTANCE.disableGlDebug ? new GpuDebugOptions(0, false, false, false) : options;
+    @ModifyArg(method = "createDevice", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/backend/opengl/GlDevice;<init>(Lcom/mojang/renderpearl/backend/opengl/GlBackend;Lcom/mojang/renderpearl/api/device/GpuDebugOptions;)V"), index = 1)
+    private final GpuDebugOptions darkutils$disableGlDebugIfEnabled(final GpuDebugOptions original) {
+        if (DarkUtilsConfig.INSTANCE.disableGlDebug) {
+            return new GpuDebugOptions(0, false, false, false);
+        }
+        return original;
     }
 }

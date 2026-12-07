@@ -116,7 +116,7 @@ public final class DarkUtilsConfigScreen {
                 config.disableWelcomeMessage, newValue -> config.disableWelcomeMessage = newValue);
 
         DarkUtilsConfigScreen.addSimpleBooleanToggle(entryBuilder, qol, "Auto Clicker",
-                "Stop carpal tunnel by automatically sending clicks when you are holding down the mouse buttons when holding swords of any type, the huntaxe (for damage and ferocity swap) or the diana spades (for burrow-digging). Right-clicks are only sent for Hyperion/Astraea. This clicks every-tick e.g., 20 CPS but is safe to use.",
+                "Repeats left-clicks while you hold the attack button with a sword, Huntaxe, or Diana spade. Repeats right-clicks while you hold the use button with Hyperion, Astraea, or AquaMaster. Use the AOTV options below to enable either button for Aspect of the Void.",
                 config.autoClicker, newValue -> config.autoClicker = newValue);
 
         DarkUtilsConfigScreen.addSimpleBooleanToggle(entryBuilder, qol, "Auto Clicker Work In Levers",
@@ -124,13 +124,21 @@ public final class DarkUtilsConfigScreen {
                 config.autoClickerWorkInLevers, newValue -> config.autoClickerWorkInLevers = newValue);
 
         DarkUtilsConfigScreen.addSimpleBooleanToggle(entryBuilder, qol, "Auto Clicker Work With AOTV",
-                "Makes Auto Clicker work when holding AOTV, causing you to teleport rapidly/faster. Might make you teleport more than you intended to even if you click a single time, even when ether warping, but it usually makes you teleport through longer distances much, much faster.",
+                "Repeats right-clicks while you hold the use button with Aspect of the Void, letting you teleport repeatedly.",
                 config.autoClickerWorkWithAOTV, newValue -> config.autoClickerWorkWithAOTV = newValue);
 
+        DarkUtilsConfigScreen.addSimpleBooleanToggle(entryBuilder, qol, "Auto Clicker Left-Click AOTV",
+                "Repeats left-clicks while you hold the attack button with Aspect of the Void. Requires Auto Clicker.",
+                config.autoClickerLeftClickAOTV, newValue -> config.autoClickerLeftClickAOTV = newValue);
+
         DarkUtilsConfigScreen.addSimpleBooleanToggle(entryBuilder, qol, "Auto Clicker Half AOTV CPS",
-                "Makes Auto Clicker work at half its normal click rate when holding AOTV when Auto Clicker Work With AOTV is enabled. It will click with 10 CPS instead of the normal 20.",
+                "Reduces AOTV right-clicks from 20 to 10 CPS when Auto Clicker Work With AOTV is enabled.",
                 config.autoClickerHalfAOTVCps, newValue -> config.autoClickerHalfAOTVCps = newValue);
 
+        DarkUtilsConfigScreen.addQualityOfLifeThird(config, entryBuilder, qol);
+    }
+
+    private static final void addQualityOfLifeThird(@NotNull final DarkUtilsConfig config, @NotNull final ConfigEntryBuilder entryBuilder, @NotNull final ConfigCategory qol) {
         DarkUtilsConfigScreen.addSimpleBooleanToggle(entryBuilder, qol, "Auto LB Release",
                 "Releases right click automatically every 400 milliseconds when you are holding it down when using a Last Breath for optimal arrow stack when debuffing.",
                 config.autoLBRelease, newValue -> config.autoLBRelease = newValue);

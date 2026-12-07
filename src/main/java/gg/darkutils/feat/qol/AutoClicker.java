@@ -75,7 +75,8 @@ public final class AutoClicker {
         }
 
         private static final boolean isAutoClickNotAllowedForHeldItemLc() {
-            return !Helpers.isHoldingASwordHuntaxeOrSpade();
+            return !Helpers.isHoldingASwordHuntaxeOrSpade()
+                    && !(DarkUtilsConfig.INSTANCE.autoClickerLeftClickAOTV && Helpers.isHoldingAOTV());
         }
 
         private final void resetState() {
