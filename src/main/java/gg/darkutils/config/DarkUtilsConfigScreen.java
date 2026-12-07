@@ -532,7 +532,7 @@ public final class DarkUtilsConfigScreen {
                 config.cacheGLCalls, newValue -> config.cacheGLCalls = newValue);
 
         DarkUtilsConfigScreen.addSimpleBooleanToggle(entryBuilder, performance, "Optimize Clocksource",
-                "Turns a FFM API call to JNI call when obtaining time in Minecraft since FFM calls in Java 25 have performance regression.",
+                "Uses the JVM's intrinsic System.nanoTime() for the client clock while preserving GLFW's time origin.",
                 config.optimizeClocksource, newValue -> config.optimizeClocksource = newValue);
 
         DarkUtilsConfigScreen.addSimpleBooleanToggle(entryBuilder, performance, "Optimize Strip Formatting",

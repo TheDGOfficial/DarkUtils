@@ -1,6 +1,7 @@
 package gg.darkutils.mixin.performance;
 
 import gg.darkutils.config.DarkUtilsConfig;
+import gg.darkutils.feat.performance.Clocksource;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -17,11 +18,11 @@ final class GnetumGlfwTimeSourceMixin {
 
     @Overwrite
     public final double get() {
-        return DarkUtilsConfig.INSTANCE.optimizeClocksource ? System.nanoTime() / 1_000_000_000.0 : GLFW.glfwGetTime();
+        return DarkUtilsConfig.INSTANCE.optimizeClocksource ? Clocksource.getSeconds() : GLFW.glfwGetTime();
     }
 
     @Overwrite
     public final long nanos() {
-        return DarkUtilsConfig.INSTANCE.optimizeClocksource ? System.nanoTime() : (long) (this.get() * 1_000_000_000L);
+        return DarkUtilsConfig.INSTANCE.optimizeClocksource ? Clocksource.getNanos() : (long) (this.get() * 1_000_000_000L);
     }
 }
