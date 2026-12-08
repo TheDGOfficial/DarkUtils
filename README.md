@@ -22,9 +22,9 @@ Note: A release might target both these, and an older MC version. In addition, o
 
 - Minecraft 26.2 or later.
 - Fabric Loader 0.20.1 or later.
-- Fabric API 0.161.0 or later.
+- Fabric API 0.161.1 or later.
 - Cloth Config API 26.2.155 or later.
-- Hypixel Mod API 1.0.2 or later.
+- Hypixel Mod API 1.0.3 or later.
 
 Optional Dependencies:
 
