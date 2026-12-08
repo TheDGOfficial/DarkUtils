@@ -88,6 +88,7 @@ public final class ThreadPriorityTweaker {
                 ThreadPriorityTweaker.exactMatch("RSLS Scheduler", crit),
                 ThreadPriorityTweaker.exactMatch("sbo-audio-thread", crit),
                 ThreadPriorityTweaker.exactMatch("Render thread", highest),
+                ThreadPriorityTweaker.startsWith("Polydium Particle Extract", veryHigh),
                 ThreadPriorityTweaker.exactMatch("Polydium Vertex Copy", veryHigh),
                 ThreadPriorityTweaker.exactMatch("Polydium Present", veryHigh),
                 ThreadPriorityTweaker.startsWith("Chunk Render ", veryHigh),
