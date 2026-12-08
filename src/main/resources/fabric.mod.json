@@ -32,7 +32,7 @@
   "accessWidener": "darkutils.classtweaker",
   "depends": {
     "fabricloader": ">=0.20.1",
-    "minecraft": ">=26.2",
+    "minecraft": "~26.2",
     "java": ">=27",
     "fabric-api": ">=0.161.1+26.2",
     "cloth-config": ">=26.2.155",
