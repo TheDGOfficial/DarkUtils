@@ -1,11 +1,10 @@
 package gg.darkutils.feat.performance;
 
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLTimer;
 
 public final class Clocksource {
-    private static final double NANOS_PER_SECOND = 1_000_000_000.0;
-    // Sample lazily on the first optimized GLFW-backed read, after GLFW initialization.
-    private static final long GLFW_TIME_OFFSET = measureGlfwTimeOffset();
+    // Keep the SDL epoch when switching clocks so existing client timestamps stay comparable.
+    private static final long SDL_TIME_OFFSET = measureSdlTimeOffset();
 
     private Clocksource() {
         super();
@@ -13,27 +12,23 @@ public final class Clocksource {
         throw new UnsupportedOperationException("static-only class");
     }
 
-    private static final long measureGlfwTimeOffset() {
+    private static final long measureSdlTimeOffset() {
         long shortestSample = Long.MAX_VALUE;
         long offset = 0;
         // The first native call can initialize the binding. Prefer the closest pair of reads.
         for (int sample = 0; sample < 5; sample++) {
             final long before = System.nanoTime();
-            final double glfwSeconds = GLFW.glfwGetTime();
+            final long sdlNanos = SDLTimer.SDL_GetTicksNS();
             final long elapsed = System.nanoTime() - before;
             if (elapsed < shortestSample) {
                 shortestSample = elapsed;
-                offset = (long) (glfwSeconds * NANOS_PER_SECOND) - (before + elapsed / 2);
+                offset = sdlNanos - (before + elapsed / 2);
             }
         }
         return offset;
     }
 
     public static final long getNanos() {
-        return System.nanoTime() + GLFW_TIME_OFFSET;
-    }
-
-    public static final double getSeconds() {
-        return getNanos() / NANOS_PER_SECOND;
+        return System.nanoTime() + Clocksource.SDL_TIME_OFFSET;
     }
 }

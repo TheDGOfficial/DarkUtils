@@ -4,9 +4,9 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import gg.darkutils.config.DarkUtilsConfig;
 import gg.darkutils.utils.LocationUtils;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.TooltipProvider;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,8 +20,8 @@ final class ItemStackMixin {
     }
 
     @ModifyExpressionValue(method = "addToTooltip", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/component/TooltipDisplay;shows(Lnet/minecraft/core/component/DataComponentType;)Z"))
-    private final boolean darkutils$showTooltipComponent(final boolean visible, @Local @NotNull final TooltipProvider component) {
-        return visible && !(component instanceof ItemEnchantments
+    private final boolean darkutils$showTooltipComponent(final boolean visible, @Local(argsOnly = true) @NotNull final DataComponentType<?> component) {
+        return visible && !((component == DataComponents.ENCHANTMENTS || component == DataComponents.STORED_ENCHANTMENTS)
                 && DarkUtilsConfig.INSTANCE.hideVanillaEnchantTooltip && LocationUtils.isInSkyblock());
     }
 }
