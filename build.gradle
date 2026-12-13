@@ -19,6 +19,7 @@ import java.util.jar.JarOutputStream
 
 buildscript {
     repositories {
+        maven { url = uri(providers.gradleProperty('mavenCentralMirror').get()) }
         mavenCentral()
     }
 
@@ -46,6 +47,12 @@ base {
 }
 
 repositories {
+    // Keep Loom's local, Fabric and Mojang repositories ahead of both Central endpoints.
+    def central = getByName(ArtifactRepositoryContainer.DEFAULT_MAVEN_CENTRAL_REPO_NAME)
+    remove(central)
+    maven { url = uri(providers.gradleProperty('mavenCentralMirror').get()) }
+    add(central)
+
     exclusiveContent {
         forRepository {
             maven {
