@@ -162,7 +162,7 @@ public final class SkyblockProfileUtils {
         }
     }
 
-    private static final class ProfileReply {
+    static final class ProfileReply {
         private static final long TIMEOUT_MS = 5000L;
         private long deadline = Long.MIN_VALUE;
         private int outstanding;
@@ -170,8 +170,8 @@ public final class SkyblockProfileUtils {
         private boolean suppress;
         private @Nullable Packet<?> ownPacket;
 
-        private synchronized final @Nullable ServerboundChatCommandPacket begin(final long now) {
-            if (now < this.deadline) {
+        synchronized final @Nullable ServerboundChatCommandPacket begin(final long now) {
+            if (this.isPending(now)) {
                 return null;
             }
             final var packet = new ServerboundChatCommandPacket(COMMAND);
@@ -180,7 +180,8 @@ public final class SkyblockProfileUtils {
             return packet;
         }
 
-        private synchronized final void onCommand(@NotNull final Packet<?> packet, final long now) {
+        synchronized final void onCommand(@NotNull final Packet<?> packet, final long now) {
+            this.expire(now);
             // There is no reply ID in the protocol. Leave overlapping replies visible.
             this.suppress = this.outstanding == 0 && packet == this.ownPacket;
             ++this.outstanding;
@@ -188,7 +189,8 @@ public final class SkyblockProfileUtils {
             this.deadline = now + TIMEOUT_MS;
         }
 
-        private synchronized final boolean hideLine(final int line, final long now) {
+        synchronized final boolean hideLine(final int line, final long now) {
+            this.expire(now);
             if (this.outstanding == 0) {
                 return false;
             }
@@ -197,7 +199,7 @@ public final class SkyblockProfileUtils {
                 this.expectedLine = line == 1 ? 2 : 1;
                 return false;
             }
-            final var hide = this.suppress && now < this.deadline;
+            final var hide = this.suppress;
             if (line == 3) {
                 --this.outstanding;
                 this.expectedLine = 1;
@@ -211,11 +213,19 @@ public final class SkyblockProfileUtils {
             return hide;
         }
 
-        private synchronized final boolean isPending(final long now) {
+        synchronized final boolean isPending(final long now) {
+            this.expire(now);
             return now < this.deadline;
         }
 
-        private synchronized final void disarm() {
+        // A lobby swap or another mod can swallow the final line. Never renew stale state.
+        private final void expire(final long now) {
+            if (this.deadline != Long.MIN_VALUE && now >= this.deadline) {
+                this.reset();
+            }
+        }
+
+        synchronized final void disarm() {
             this.ownPacket = null;
             this.suppress = false;
         }
