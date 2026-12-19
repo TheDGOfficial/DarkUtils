@@ -122,7 +122,15 @@ public final class SkyblockProfileUtils {
         return changed;
     }
 
-    public static final boolean onSystemChat(@NotNull final Component message, @NotNull final ClientPacketListener connection) {
+    public static final void onSystemChat(@NotNull final Component message, @NotNull final ClientPacketListener connection) {
+        reply.remember(shouldHide(message, connection) ? message : null);
+    }
+
+    public static final boolean consumeHiddenReply(@NotNull final Component message) {
+        return reply.consume(message);
+    }
+
+    private static final boolean shouldHide(@NotNull final Component message, @NotNull final ClientPacketListener connection) {
         final var text = ChatUtils.removeControlCodes(message.getString()).strip();
         final var match = PROFILE_ID.matcher(text);
         if (match.matches()) {
@@ -169,6 +177,21 @@ public final class SkyblockProfileUtils {
         private int expectedLine = 1;
         private boolean suppress;
         private @Nullable Packet<?> ownPacket;
+
+        private @Nullable Component pendingHide;
+
+        // A cancelled packet may never reach ChatListener. Replace its decision on the next packet.
+        final void remember(@Nullable final Component message) {
+            this.pendingHide = message;
+        }
+
+        final boolean consume(@NotNull final Component message) {
+            if (message != this.pendingHide) {
+                return false;
+            }
+            this.pendingHide = null;
+            return true;
+        }
 
         synchronized final @Nullable ServerboundChatCommandPacket begin(final long now) {
             if (this.isPending(now)) {
@@ -226,16 +249,16 @@ public final class SkyblockProfileUtils {
         }
 
         synchronized final void disarm() {
+            this.pendingHide = null;
             this.ownPacket = null;
             this.suppress = false;
         }
 
         private synchronized final void reset() {
-            this.ownPacket = null;
+            this.disarm();
             this.deadline = Long.MIN_VALUE;
             this.outstanding = 0;
             this.expectedLine = 1;
-            this.suppress = false;
         }
     }
 }

@@ -37,7 +37,7 @@ public final class ArrowStackWaypoints {
     }
 
     public static final void init() {
-        LevelRenderEvents.END_MAIN.register(ArrowStackWaypoints::renderArrowStackWaypoints);
+        LevelRenderEvents.COLLECT_SUBMITS.register(ArrowStackWaypoints::renderArrowStackWaypoints);
     }
 
     private static final boolean isEnabled() {
@@ -66,6 +66,6 @@ public final class ArrowStackWaypoints {
             return;
         }
 
-        ArrowStackWaypoints.STACK_BLOCK_POSITIONS.forEach((color, pos) -> RenderUtils.drawBlockOutline(pos, color));
+        RenderUtils.drawBlockOutlines(context, ArrowStackWaypoints.STACK_BLOCK_POSITIONS);
     }
 }
