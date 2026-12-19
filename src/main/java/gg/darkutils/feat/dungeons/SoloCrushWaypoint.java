@@ -9,13 +9,13 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 public final class SoloCrushWaypoint {
     @NotNull
-    private static final ChatFormatting SOLO_CRUSH_WAYPOINT_COLOR = ChatFormatting.DARK_PURPLE;
-    @NotNull
-    private static final BlockPos SOLO_CRUSH_WAYPOINT_POS = new BlockPos(100, 186, 68);
+    private static final Map<ChatFormatting, BlockPos> SOLO_CRUSH = Map.of(
+            ChatFormatting.DARK_PURPLE, new BlockPos(100, 186, 68));
     @NotNull
     private static final BooleanSupplier SHOULD_RENDER = TickUtils.queueUpdatingCondition(SoloCrushWaypoint::shouldRender);
 
@@ -26,7 +26,7 @@ public final class SoloCrushWaypoint {
     }
 
     public static final void init() {
-        LevelRenderEvents.END_MAIN.register(SoloCrushWaypoint::renderSoloCrushWaypoint);
+        LevelRenderEvents.COLLECT_SUBMITS.register(SoloCrushWaypoint::renderSoloCrushWaypoint);
     }
 
     private static final boolean isEnabled() {
@@ -50,6 +50,6 @@ public final class SoloCrushWaypoint {
             return;
         }
 
-        RenderUtils.drawBlockOutline(SoloCrushWaypoint.SOLO_CRUSH_WAYPOINT_POS, SoloCrushWaypoint.SOLO_CRUSH_WAYPOINT_COLOR);
+        RenderUtils.drawBlockOutlines(context, SoloCrushWaypoint.SOLO_CRUSH);
     }
 }

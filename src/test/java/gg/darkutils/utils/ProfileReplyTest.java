@@ -1,5 +1,6 @@
 package gg.darkutils.utils;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -79,5 +80,38 @@ final class ProfileReplyTest {
         Assertions.assertFalse(this.reply.hideLine(2, 5000));
         Assertions.assertFalse(this.reply.hideLine(3, 5001));
         Assertions.assertFalse(this.reply.isPending(5001));
+    }
+
+    @Test
+    final void onlyOriginalComponentCanClaimEachLineOnce() {
+        this.automatic(0);
+        for (int line = 1; line <= 3; ++line) {
+            final var message = Component.literal("line " + line);
+            this.reply.remember(this.reply.hideLine(line, 100) ? message : null);
+            Assertions.assertFalse(this.reply.consume(message.copy()));
+            Assertions.assertTrue(this.reply.consume(message));
+            Assertions.assertFalse(this.reply.consume(message));
+        }
+    }
+
+    @Test
+    final void nestedDeliveryCannotStealCapturedDecision() {
+        final var original = Component.literal("original");
+        this.reply.remember(original);
+        final var hide = this.reply.consume(original);
+        Assertions.assertFalse(this.reply.consume(original));
+        Assertions.assertFalse(this.reply.consume(Component.literal("modified")));
+        Assertions.assertTrue(hide);
+    }
+
+    @Test
+    final void skippedDeliveryIsClearedByNextPacketOrLobbyChange() {
+        final var skipped = Component.literal("skipped");
+        this.reply.remember(skipped);
+        this.reply.remember(null);
+        Assertions.assertFalse(this.reply.consume(skipped));
+        this.reply.remember(skipped);
+        this.reply.disarm();
+        Assertions.assertFalse(this.reply.consume(skipped));
     }
 }
