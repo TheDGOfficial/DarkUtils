@@ -7,6 +7,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -122,9 +123,20 @@ public final class RenderUtils {
         context.fakeItem(RenderUtils.ITEM_TO_ITEM_STACK.get().get(item), x.getAsInt(), y.getAsInt(), 0);
     }
 
+    private static final class DepthTested {
+        private static final RenderType FILLS = FabricLoader.getInstance().isModLoaded("iris")
+                ? IrisCompatibility.createDepthTestedFills() : RenderTypes.debugFilledBox();
+    }
+
     private static final class ThroughWalls {
         private static final RenderType LINES = create("waypoint_lines", RenderPipelines.LINES_SNIPPET, false);
         private static final RenderType FILLS = create("waypoint_fills", RenderPipelines.DEBUG_FILLED_SNIPPET, true);
+
+        static {
+            if (FabricLoader.getInstance().isModLoaded("iris")) {
+                IrisCompatibility.assignPipelines(LINES.pipeline(), FILLS.pipeline());
+            }
+        }
 
         private static final RenderType create(final String name, final RenderPipeline.Snippet snippet, final boolean sort) {
             final var pipeline = RenderPipelines.register(RenderPipeline.builder(snippet)
@@ -187,8 +199,7 @@ public final class RenderUtils {
      */
     public static final void drawFilledBoxes(@NotNull final LevelRenderContext context, final AABB[] boxes, final int color) {
         final var camera = context.levelState().cameraRenderState.pos;
-        // Vanilla's filled-box layer retains the depth offset and supplies OIT pipelines on 26.3.
-        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.debugFilledBox(), (pose, consumer) -> {
+        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), DepthTested.FILLS, (pose, consumer) -> {
             for (final var box : boxes) {
                 if (null != box) {
                     RenderUtils.emitFilledBox(pose, consumer, box, camera, color);
