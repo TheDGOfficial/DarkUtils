@@ -93,12 +93,12 @@ abstract class ClientPacketListenerMixin extends ClientCommonPacketListenerImpl 
         }
     }
 
+    // Observe on the client thread even if another mod cancels delivery to ChatListener.
     @Inject(method = "handleSystemChat", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/multiplayer/chat/ChatListener;handleSystemMessage(Lnet/minecraft/network/chat/Component;Z)V"), cancellable = true)
+            target = "Lnet/minecraft/network/protocol/game/ClientboundSystemChatPacket;overlay()Z", ordinal = 0))
     private final void darkutils$onProfileId(@NotNull final ClientboundSystemChatPacket packet, @NotNull final CallbackInfo ci) {
-        if (DarkUtilsConfig.INSTANCE.backpackPreview && LocationUtils.isInSkyblock()
-                && SkyblockProfileUtils.onSystemChat(packet.content(), (ClientPacketListener) (Object) this)) {
-            ci.cancel();
+        if (DarkUtilsConfig.INSTANCE.backpackPreview && LocationUtils.isInSkyblock() && !packet.overlay()) {
+            SkyblockProfileUtils.onSystemChat(packet.content(), (ClientPacketListener) (Object) this);
         }
     }
 
