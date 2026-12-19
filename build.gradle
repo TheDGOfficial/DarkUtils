@@ -90,6 +90,7 @@ repositories {
 
         filter {
             includeModule('maven.modrinth', 'hypixel-mod-api')
+            includeModule('maven.modrinth', 'iris')
         }
     }
 
@@ -190,12 +191,15 @@ dependencies {
     implementation(libs.hypixel.mod.api.mr)
 
     compileOnly(libs.mod.menu)
+    compileOnly(libs.iris)
 
     compileOnly(libs.errorprone)
 }
 
 configurations {
     testImplementation.extendsFrom compileOnly
+    // Keep Iris out of Fabric Loader tests, which run without Sodium.
+    testRuntimeClasspath.exclude group: 'maven.modrinth', module: 'iris'
 }
 
 tasks.withType(Test).configureEach {

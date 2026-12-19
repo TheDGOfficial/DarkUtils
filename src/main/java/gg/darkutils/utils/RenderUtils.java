@@ -7,6 +7,7 @@ import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -127,6 +128,12 @@ public final class RenderUtils {
         private static final RenderType LINES = create("waypoint_lines", RenderPipelines.LINES_SNIPPET, null);
         private static final RenderType FILLS = create("waypoint_fills", RenderPipelines.DEBUG_FILLED_SNIPPET,
                 RenderPipelines.OIT_DEBUG_FILLED_SNIPPET);
+
+        static {
+            if (FabricLoader.getInstance().isModLoaded("iris")) {
+                IrisCompatibility.assignPipelines(LINES.pipeline(), FILLS.pipeline());
+            }
+        }
 
         private static final RenderType create(final String name, final RenderPipeline.Snippet snippet,
                                                @Nullable final RenderPipeline.Snippet oitSnippet) {

@@ -6,6 +6,7 @@ fabric-loader = "0.20.1"
 fabric-api = "0.170.0+26.3"
 cloth-config = "26.3.172"
 mod-menu = "21.0.3"
+iris = "1.12.3+26.3-fabric"
 hypixel-mod-api = "1.0.3"
 hypixel-mod-api-mr = "1.0.3+build.1+mc26.1"
 junit = "6.2.0-M1"
@@ -21,6 +22,7 @@ fabric-loader-junit = { group = "net.fabricmc", name = "fabric-loader-junit", ve
 fabric-api = { group = "net.fabricmc.fabric-api", name = "fabric-api", version.ref = "fabric-api" }
 cloth-config = { group = "me.shedaniel.cloth", name = "cloth-config-fabric", version.ref = "cloth-config" }
 mod-menu = { group = "com.terraformersmc", name = "modmenu", version.ref = "mod-menu" }
+iris = { group = "maven.modrinth", name = "iris", version.ref = "iris" }
 hypixel-mod-api = { group = "net.hypixel", name = "mod-api", version.ref = "hypixel-mod-api" }
 hypixel-mod-api-mr = { group = "maven.modrinth", name = "hypixel-mod-api", version.ref = "hypixel-mod-api-mr" }
 junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junit" }
