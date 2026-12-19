@@ -8,8 +8,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Interaction;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.ArrayList;
 
 public final class DuplicoHighlighter {
     private DuplicoHighlighter() {
@@ -19,7 +22,7 @@ public final class DuplicoHighlighter {
     }
 
     public static final void init() {
-        LevelRenderEvents.END_MAIN.register(DuplicoHighlighter::renderDuplicoHighlighter);
+        LevelRenderEvents.COLLECT_SUBMITS.register(DuplicoHighlighter::renderDuplicoHighlighter);
     }
 
     private static final boolean isEnabled() {
@@ -38,13 +41,12 @@ public final class DuplicoHighlighter {
             return;
         }
 
+        final var positions = new ArrayList<BlockPos>();
         for (final var entity : world.entitiesForRendering()) {
             if (entity instanceof final Interaction interactionEntity) {
-                RenderUtils.drawFilledBlockOutline(
-                        interactionEntity.blockPosition(),
-                        ChatFormatting.RED
-                );
+                positions.add(interactionEntity.blockPosition().immutable());
             }
         }
+        RenderUtils.drawFilledBlocks(context, positions, ChatFormatting.RED);
     }
 }

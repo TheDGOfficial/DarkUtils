@@ -8,8 +8,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.monster.Shulker;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.ArrayList;
 
 public final class HideonHighlighter {
     private HideonHighlighter() {
@@ -19,7 +22,7 @@ public final class HideonHighlighter {
     }
 
     public static final void init() {
-        LevelRenderEvents.END_MAIN.register(HideonHighlighter::renderHideonHighlighter);
+        LevelRenderEvents.COLLECT_SUBMITS.register(HideonHighlighter::renderHideonHighlighter);
     }
 
     private static final boolean isEnabled() {
@@ -38,13 +41,12 @@ public final class HideonHighlighter {
             return;
         }
 
+        final var positions = new ArrayList<BlockPos>();
         for (final var entity : world.entitiesForRendering()) {
             if (entity instanceof final Shulker shulker) {
-                RenderUtils.drawFilledBlockOutline(
-                        shulker.blockPosition(),
-                        ChatFormatting.GOLD
-                );
+                positions.add(shulker.blockPosition().immutable());
             }
         }
+        RenderUtils.drawFilledBlocks(context, positions, ChatFormatting.GOLD);
     }
 }

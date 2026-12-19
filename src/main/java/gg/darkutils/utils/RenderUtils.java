@@ -1,26 +1,37 @@
 package gg.darkutils.utils;
 
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gizmos.GizmoStyle;
-import net.minecraft.gizmos.Gizmos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
-import net.minecraft.util.ARGB;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -83,20 +94,6 @@ public final class RenderUtils {
         return 0xFF00_0000 | RenderUtils.convertFormattingToRGBA(color);
     }
 
-    private static final int toARGB(final double alpha, final double red, final double green, final double blue) {
-        final var roundedAlpha = (int) Math.round(alpha * 255.0D) & 0xFF;
-        final var roundedRed = (int) Math.round(red * 255.0D) & 0xFF;
-        final var roundedGreen = (int) Math.round(green * 255.0D) & 0xFF;
-        final var roundedBlue = (int) Math.round(blue * 255.0D) & 0xFF;
-
-        return roundedAlpha << 24 | roundedRed << 16 | roundedGreen << 8 | roundedBlue;
-    }
-
-    @NotNull
-    public static final float[] getFloatComponents(final int color) {
-        return new float[]{ARGB.redFloat(color), ARGB.greenFloat(color), ARGB.blueFloat(color)};
-    }
-
     public static final void renderText(@NotNull final GuiGraphicsExtractor context, @NotNull final RenderUtils.RenderingText text, final int x, final int y, @NotNull final ChatFormatting color) {
         RenderUtils.renderText(context, text, x, () -> y, color);
     }
@@ -125,34 +122,57 @@ public final class RenderUtils {
         context.fakeItem(RenderUtils.ITEM_TO_ITEM_STACK.get().get(item), x.getAsInt(), y.getAsInt(), 0);
     }
 
-    public static final void drawBlockOutline(@NotNull final BlockPos pos,
-                                              @NotNull final ChatFormatting color) {
-        RenderUtils.drawBlockOutline(pos, color, false);
+    private static final class ThroughWalls {
+        private static final RenderType LINES = create("waypoint_lines", RenderPipelines.LINES_SNIPPET, false);
+        private static final RenderType FILLS = create("waypoint_fills", RenderPipelines.DEBUG_FILLED_SNIPPET, true);
+
+        private static RenderType create(final String name, final RenderPipeline.Snippet snippet, final boolean sort) {
+            final var pipeline = RenderPipelines.register(RenderPipeline.builder(snippet)
+                    .withLocation(Identifier.fromNamespaceAndPath("darkutils", "pipeline/" + name))
+                    .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false, 0.0F, 0.0F))
+                    .build());
+            final var setup = RenderSetup.builder(pipeline);
+            if (sort) {
+                setup.sortOnUpload();
+            }
+            return RenderType.create("darkutils/" + name, setup.createRenderSetup());
+        }
     }
 
-    public static final void drawFilledBlockOutline(@NotNull final BlockPos pos,
-                                                    @NotNull final ChatFormatting color) {
-        RenderUtils.drawBlockOutline(pos, color, true);
+    public static final void drawBlockOutlines(@NotNull final LevelRenderContext context,
+                                                @NotNull final Map<ChatFormatting, BlockPos> positions) {
+        final var camera = context.levelState().cameraRenderState.pos;
+        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), ThroughWalls.LINES, (pose, consumer) -> {
+            final var local = new PoseStack.Pose();
+            positions.forEach((formatting, pos) -> {
+                final var color = RenderUtils.convertFormattingToOpaqueColor(formatting);
+                local.set(pose);
+                local.translate((float) (pos.getX() - camera.x), (float) (pos.getY() - camera.y), (float) (pos.getZ() - camera.z));
+                Shapes.block().forAllEdges((x0, y0, z0, x1, y1, z1) -> {
+                    final var nx = (float) (x1 - x0);
+                    final var ny = (float) (y1 - y0);
+                    final var nz = (float) (z1 - z0);
+                    consumer.addVertex(local, (float) x0, (float) y0, (float) z0)
+                            .setNormal(local, nx, ny, nz).setColor(color).setLineWidth(2.5F);
+                    consumer.addVertex(local, (float) x1, (float) y1, (float) z1)
+                            .setNormal(local, nx, ny, nz).setColor(color).setLineWidth(2.5F);
+                });
+            });
+        });
     }
 
-    private static final void drawBlockOutline(@NotNull final BlockPos pos,
-                                               @NotNull final ChatFormatting color,
-                                               @NotNull final boolean filled) {
-        // Convert Formatting to RGBA floats
-        final var rgb = RenderUtils.convertFormattingToRGBA(color);
-
-        final var red = (rgb >> 16 & 0xFF) / 255.0D;
-        final var green = (rgb >> 8 & 0xFF) / 255.0D;
-        final var blue = (rgb & 0xFF) / 255.0D;
-        final var alpha = 1.0D; // fully opaque
-
-        final var argb = RenderUtils.toARGB(alpha, red, green, blue);
-
-        final var style = filled ? GizmoStyle.fill(argb) : GizmoStyle.stroke(argb);
-
-        final var immutablePos = pos.immutable();
-
-        Gizmos.cuboid(AABB.encapsulatingFullBlocks(immutablePos, immutablePos), style).setAlwaysOnTop();
+    public static final void drawFilledBlocks(@NotNull final LevelRenderContext context,
+                                               @NotNull final List<BlockPos> positions, @NotNull final ChatFormatting formatting) {
+        if (positions.isEmpty()) {
+            return;
+        }
+        final var camera = context.levelState().cameraRenderState.pos;
+        final var color = RenderUtils.convertFormattingToOpaqueColor(formatting);
+        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), ThroughWalls.FILLS, (pose, consumer) -> {
+            for (final var pos : positions) {
+                RenderUtils.emitFilledBox(pose, consumer, AABB.encapsulatingFullBlocks(pos, pos), camera, color);
+            }
+        });
     }
 
     @Nullable
@@ -161,9 +181,51 @@ public final class RenderUtils {
         return shape.isEmpty() ? null : shape.bounds().move(pos);
     }
 
-    public static final void drawFilledBox(@NotNull final AABB box, @NotNull final float[] color, final float alpha) {
-        final var argb = RenderUtils.toARGB(alpha, color[0], color[1], color[2]);
-        Gizmos.cuboid(box, GizmoStyle.fill(argb));
+    /**
+     * Submits one depth-tested batch. Null slots are skipped and the array must remain
+     * unchanged until Minecraft executes the deferred geometry callback.
+     */
+    public static final void drawFilledBoxes(@NotNull final LevelRenderContext context, final AABB[] boxes, final int color) {
+        final var camera = context.levelState().cameraRenderState.pos;
+        // Vanilla's filled-box layer retains the depth offset and supplies OIT pipelines on 26.3.
+        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.debugFilledBox(), (pose, consumer) -> {
+            for (final var box : boxes) {
+                if (null != box) {
+                    RenderUtils.emitFilledBox(pose, consumer, box, camera, color);
+                }
+            }
+        });
+    }
+
+    private static final void emitFilledBox(@NotNull final PoseStack.Pose pose, @NotNull final VertexConsumer consumer,
+                                             @NotNull final AABB box, @NotNull final Vec3 camera, final int color) {
+        final var x0 = (float) (box.minX - camera.x);
+        final var y0 = (float) (box.minY - camera.y);
+        final var z0 = (float) (box.minZ - camera.z);
+        final var x1 = (float) (box.maxX - camera.x);
+        final var y1 = (float) (box.maxY - camera.y);
+        final var z1 = (float) (box.maxZ - camera.z);
+
+        // The layer is double-sided, so opposite faces can share the same winding.
+        for (var side = 0; side < 2; ++side) {
+            final var x = 0 == side ? x0 : x1;
+            final var y = 0 == side ? y0 : y1;
+            final var z = 0 == side ? z0 : z1;
+            consumer.addVertex(pose, x, y0, z0).setColor(color);
+            consumer.addVertex(pose, x, y1, z0).setColor(color);
+            consumer.addVertex(pose, x, y1, z1).setColor(color);
+            consumer.addVertex(pose, x, y0, z1).setColor(color);
+
+            consumer.addVertex(pose, x0, y, z0).setColor(color);
+            consumer.addVertex(pose, x0, y, z1).setColor(color);
+            consumer.addVertex(pose, x1, y, z1).setColor(color);
+            consumer.addVertex(pose, x1, y, z0).setColor(color);
+
+            consumer.addVertex(pose, x0, y0, z).setColor(color);
+            consumer.addVertex(pose, x1, y0, z).setColor(color);
+            consumer.addVertex(pose, x1, y1, z).setColor(color);
+            consumer.addVertex(pose, x0, y1, z).setColor(color);
+        }
     }
 
     /**
