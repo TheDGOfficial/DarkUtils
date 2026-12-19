@@ -126,7 +126,7 @@ public final class RenderUtils {
         private static final RenderType LINES = create("waypoint_lines", RenderPipelines.LINES_SNIPPET, false);
         private static final RenderType FILLS = create("waypoint_fills", RenderPipelines.DEBUG_FILLED_SNIPPET, true);
 
-        private static RenderType create(final String name, final RenderPipeline.Snippet snippet, final boolean sort) {
+        private static final RenderType create(final String name, final RenderPipeline.Snippet snippet, final boolean sort) {
             final var pipeline = RenderPipelines.register(RenderPipeline.builder(snippet)
                     .withLocation(Identifier.fromNamespaceAndPath("darkutils", "pipeline/" + name))
                     .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false, 0.0F, 0.0F))
@@ -197,6 +197,11 @@ public final class RenderUtils {
         });
     }
 
+    private static final void vertex(@NotNull final PoseStack.Pose pose, @NotNull final VertexConsumer consumer,
+                                     final int color, final float x, final float y, final float z) {
+        consumer.addVertex(pose, x, y, z).setColor(color);
+    }
+
     private static final void emitFilledBox(@NotNull final PoseStack.Pose pose, @NotNull final VertexConsumer consumer,
                                              @NotNull final AABB box, @NotNull final Vec3 camera, final int color) {
         final var x0 = (float) (box.minX - camera.x);
@@ -211,20 +216,20 @@ public final class RenderUtils {
             final var x = 0 == side ? x0 : x1;
             final var y = 0 == side ? y0 : y1;
             final var z = 0 == side ? z0 : z1;
-            consumer.addVertex(pose, x, y0, z0).setColor(color);
-            consumer.addVertex(pose, x, y1, z0).setColor(color);
-            consumer.addVertex(pose, x, y1, z1).setColor(color);
-            consumer.addVertex(pose, x, y0, z1).setColor(color);
+            RenderUtils.vertex(pose, consumer, color, x, y0, z0);
+            RenderUtils.vertex(pose, consumer, color, x, y1, z0);
+            RenderUtils.vertex(pose, consumer, color, x, y1, z1);
+            RenderUtils.vertex(pose, consumer, color, x, y0, z1);
 
-            consumer.addVertex(pose, x0, y, z0).setColor(color);
-            consumer.addVertex(pose, x0, y, z1).setColor(color);
-            consumer.addVertex(pose, x1, y, z1).setColor(color);
-            consumer.addVertex(pose, x1, y, z0).setColor(color);
+            RenderUtils.vertex(pose, consumer, color, x0, y, z0);
+            RenderUtils.vertex(pose, consumer, color, x0, y, z1);
+            RenderUtils.vertex(pose, consumer, color, x1, y, z1);
+            RenderUtils.vertex(pose, consumer, color, x1, y, z0);
 
-            consumer.addVertex(pose, x0, y0, z).setColor(color);
-            consumer.addVertex(pose, x1, y0, z).setColor(color);
-            consumer.addVertex(pose, x1, y1, z).setColor(color);
-            consumer.addVertex(pose, x0, y1, z).setColor(color);
+            RenderUtils.vertex(pose, consumer, color, x0, y0, z);
+            RenderUtils.vertex(pose, consumer, color, x1, y0, z);
+            RenderUtils.vertex(pose, consumer, color, x1, y1, z);
+            RenderUtils.vertex(pose, consumer, color, x0, y1, z);
         }
     }
 
