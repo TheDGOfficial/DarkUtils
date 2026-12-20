@@ -106,7 +106,7 @@ public final class ThreadPriorityTweaker {
                 ThreadPriorityTweaker.exactMatch("YACL Image Prep", aboveNormal),
                 ThreadPriorityTweaker.exactMatch("Polydium background cleanup", aboveNormal),
                 ThreadPriorityTweaker.exactMatch("Polydium GPU destroyer", aboveNormal),
-                ThreadPriorityTweaker.exactMatch("GuiLib image worker", aboveNormal),
+                ThreadPriorityTweaker.exactMatch("WeaveUI image worker", aboveNormal),
                 ThreadPriorityTweaker.exactMatch("DFU cleaning thread", aboveNormal)
         );
     }
@@ -137,7 +137,8 @@ public final class ThreadPriorityTweaker {
                 ThreadPriorityTweaker.exactMatch("Reward Claim", idle),
                 ThreadPriorityTweaker.exactMatch("SBO Cloud Sync", idle),
                 ThreadPriorityTweaker.exactMatch("sbo-data-saver-thread", idle),
-                ThreadPriorityTweaker.exactMatch("SBO Time Synchronization", idle)
+                ThreadPriorityTweaker.exactMatch("SBO Time Synchronization", idle),
+                ThreadPriorityTweaker.exactMatch("SBO Chunk Cache IO", idle)
         );
     }
 
