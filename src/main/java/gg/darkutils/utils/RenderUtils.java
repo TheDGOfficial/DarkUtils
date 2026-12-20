@@ -1,17 +1,18 @@
 package gg.darkutils.utils;
 
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.oit.OitPipelineSet;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -123,14 +124,10 @@ public final class RenderUtils {
         context.fakeItem(RenderUtils.ITEM_TO_ITEM_STACK.get().get(item), x.getAsInt(), y.getAsInt(), 0);
     }
 
-    private static final class DepthTested {
-        private static final RenderType FILLS = FabricLoader.getInstance().isModLoaded("iris")
-                ? IrisCompatibility.createDepthTestedFills() : RenderTypes.debugFilledBox();
-    }
-
     private static final class ThroughWalls {
-        private static final RenderType LINES = create("waypoint_lines", RenderPipelines.LINES_SNIPPET, false);
-        private static final RenderType FILLS = create("waypoint_fills", RenderPipelines.DEBUG_FILLED_SNIPPET, true);
+        private static final RenderType LINES = create("waypoint_lines", RenderPipelines.LINES_SNIPPET, null);
+        private static final RenderType FILLS = create("waypoint_fills", RenderPipelines.DEBUG_FILLED_SNIPPET,
+                RenderPipelines.OIT_DEBUG_FILLED_SNIPPET);
 
         static {
             if (FabricLoader.getInstance().isModLoaded("iris")) {
@@ -138,14 +135,19 @@ public final class RenderUtils {
             }
         }
 
-        private static final RenderType create(final String name, final RenderPipeline.Snippet snippet, final boolean sort) {
+        private static final RenderType create(final String name, final RenderPipeline.Snippet snippet,
+                                               @Nullable final RenderPipeline.Snippet oitSnippet) {
             final var pipeline = RenderPipelines.register(RenderPipeline.builder(snippet)
                     .withLocation(Identifier.fromNamespaceAndPath("darkutils", "pipeline/" + name))
                     .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false, 0.0F, 0.0F))
                     .build());
             final var setup = RenderSetup.builder(pipeline);
-            if (sort) {
-                setup.sortOnUpload();
+            // Improved Transparency requires registered stage pipelines for blended geometry.
+            if (null != oitSnippet) {
+                final var oit = OitPipelineSet.builder("darkutils_" + name, RenderPipeline.builder(oitSnippet))
+                        .withoutDepthTest()
+                        .build();
+                setup.sortOnUpload().setOitPipelines(RenderPipelines.register(oit));
             }
             return RenderType.create("darkutils/" + name, setup.createRenderSetup());
         }
@@ -199,7 +201,8 @@ public final class RenderUtils {
      */
     public static final void drawFilledBoxes(@NotNull final LevelRenderContext context, final AABB[] boxes, final int color) {
         final var camera = context.levelState().cameraRenderState.pos;
-        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), DepthTested.FILLS, (pose, consumer) -> {
+        // Vanilla's filled-box layer retains the depth offset and supplies OIT pipelines on 26.3.
+        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.debugFilledBox(), (pose, consumer) -> {
             for (final var box : boxes) {
                 if (null != box) {
                     RenderUtils.emitFilledBox(pose, consumer, box, camera, color);

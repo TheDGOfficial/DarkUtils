@@ -1,6 +1,10 @@
 package gg.darkutils.test;
 
 import gg.darkutils.mixinbase.DarkUtilsMixinPlugin;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.oit.OitPipelineSet;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.spongepowered.asm.mixin.MixinEnvironment;
@@ -14,6 +18,28 @@ import org.spongepowered.asm.mixin.transformer.IMixinTransformer;
  */
 final class MixinTest {
     private static final String MIXIN_PACKAGE_PATH = "gg/darkutils/mixin";
+
+    @Test
+    final void waypointPipelinesSupportImprovedTransparency() throws ReflectiveOperationException {
+        final var layers = Class.forName("gg.darkutils.utils.RenderUtils$ThroughWalls");
+        final var lines = layers.getDeclaredField("LINES");
+        final var fills = layers.getDeclaredField("FILLS");
+        lines.setAccessible(true);
+        fills.setAccessible(true);
+        Assertions.assertFalse(((RenderType) lines.get(null)).hasBlending());
+        final var fill = (RenderType) fills.get(null);
+        Assertions.assertTrue(fill.hasBlending());
+
+        final var state = RenderType.class.getDeclaredField("state");
+        final var pipelines = RenderSetup.class.getDeclaredField("oitPipelineSet");
+        state.setAccessible(true);
+        pipelines.setAccessible(true);
+        final var oit = Assertions.assertInstanceOf(OitPipelineSet.class, pipelines.get(state.get(fill)));
+        final var registered = RenderPipelines.requiredPipelines();
+        Assertions.assertTrue(registered.contains(oit.depthBoundsPipeline()));
+        Assertions.assertTrue(registered.contains(oit.transmittancePipeline()));
+        Assertions.assertTrue(registered.contains(oit.accumulatePipeline()));
+    }
 
     @Test
     final void mixinsLoadSuccessfully() {
