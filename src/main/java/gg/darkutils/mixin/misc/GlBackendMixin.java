@@ -1,10 +1,10 @@
 package gg.darkutils.mixin.misc;
 
-import com.mojang.blaze3d.opengl.GlBackend;
-import com.mojang.blaze3d.shaders.GpuDebugOptions;
+import com.mojang.renderpearl.api.device.GpuDebugOptions;
+import com.mojang.renderpearl.backend.opengl.GlBackend;
 import gg.darkutils.config.DarkUtilsConfig;
 import gg.darkutils.feat.performance.OpenGLVersionOverride;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLVideo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -18,13 +18,18 @@ final class GlBackendMixin {
         throw new UnsupportedOperationException("mixin class");
     }
 
-    @Redirect(method = "setWindowHints", at = @At(value = "INVOKE", target = "Lorg/lwjgl/glfw/GLFW;glfwWindowHint(II)V", remap = false), remap = false)
-    private final void darkutils$modifyOpenGLVersion(final int hint, final int value) {
-        GLFW.glfwWindowHint(hint, GLFW.GLFW_CONTEXT_VERSION_MAJOR == hint ? OpenGLVersionOverride.getGLMajorVersion(value) : GLFW.GLFW_CONTEXT_VERSION_MINOR == hint ? OpenGLVersionOverride.getGLMinorVersion(value) : value);
+    @Redirect(method = "createWindow", at = @At(value = "INVOKE", target = "Lorg/lwjgl/sdl/SDLVideo;SDL_GL_SetAttribute(II)Z", remap = false))
+    private final boolean darkutils$modifyOpenGLVersion(final int attribute, final int value) {
+        final var version = switch (attribute) {
+            case SDLVideo.SDL_GL_CONTEXT_MAJOR_VERSION -> OpenGLVersionOverride.getGLMajorVersion(value);
+            case SDLVideo.SDL_GL_CONTEXT_MINOR_VERSION -> OpenGLVersionOverride.getGLMinorVersion(value);
+            default -> value;
+        };
+        return SDLVideo.SDL_GL_SetAttribute(attribute, version);
     }
 
-    @ModifyArg(method = "createDevice(JLcom/mojang/blaze3d/shaders/ShaderSource;Lcom/mojang/blaze3d/shaders/GpuDebugOptions;Ljava/lang/Runnable;)Lcom/mojang/blaze3d/systems/GpuDevice;", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/opengl/GlDevice;<init>(JLcom/mojang/blaze3d/shaders/ShaderSource;Lcom/mojang/blaze3d/shaders/GpuDebugOptions;)V"), index = 2)
-    private static final GpuDebugOptions darkutils$disableGlDebugIfEnabled(final GpuDebugOptions original) {
+    @ModifyArg(method = "createDevice", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/backend/opengl/GlDevice;<init>(Lcom/mojang/renderpearl/backend/opengl/GlBackend;Lcom/mojang/renderpearl/api/device/GpuDebugOptions;)V"), index = 1)
+    private final GpuDebugOptions darkutils$disableGlDebugIfEnabled(final GpuDebugOptions original) {
         if (DarkUtilsConfig.INSTANCE.disableGlDebug) {
             return new GpuDebugOptions(0, false, false, false);
         }

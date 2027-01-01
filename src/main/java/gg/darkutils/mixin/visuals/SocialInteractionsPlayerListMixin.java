@@ -1,6 +1,5 @@
 package gg.darkutils.mixin.visuals;
 
-import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.sugar.Local;
 import gg.darkutils.config.DarkUtilsConfig;
 import gg.darkutils.utils.LocationUtils;
@@ -15,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 @Mixin(SocialInteractionsPlayerList.class)
@@ -35,10 +35,11 @@ final class SocialInteractionsPlayerListMixin {
         }
     }
 
-    @WrapWithCondition(method = "addOnlinePlayers", at = @At(value = "INVOKE", target = "Ljava/util/Map;put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"))
-    private final boolean darkutils$showPlayer(@NotNull final Map<?, ?> entries, @NotNull final Object uuid, @NotNull final Object entry) {
-        return !SocialInteractionsPlayerListMixin.darkutils$shouldFilterPlayers()
-                || DARKUTILS$USERNAME_PATTERN.matcher(((PlayerEntry) entry).getPlayerName()).matches();
+    @Inject(method = "updatePlayerList", at = @At(value = "INVOKE", target = "Ljava/util/Map;values()Ljava/util/Collection;"))
+    private final void darkutils$hideFakePlayers(@NotNull final CallbackInfo ci, @Local @NotNull final Map<UUID, PlayerEntry> entries) {
+        if (SocialInteractionsPlayerListMixin.darkutils$shouldFilterPlayers()) {
+            entries.values().removeIf(entry -> !DARKUTILS$USERNAME_PATTERN.matcher(entry.getPlayerName()).matches());
+        }
     }
 
     @Inject(method = "addPlayer", at = @At("HEAD"), cancellable = true)
